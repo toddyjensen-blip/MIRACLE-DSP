@@ -62,7 +62,7 @@ MiracleAudioProcessor::MiracleAudioProcessor()
     {
         const auto key = juce::String (half == 0 ? "lastLower" : "lastUpper");
         const auto path = settings->getValue (key + "Folder");
-        if (path.isNotEmpty() && juce::File (path).isDirectory())
+        if (path.isNotEmpty() && juce::File (path).exists())
             loadFolder (half, juce::File (path), settings->getValue (key + "Sound"));
     }
 
@@ -135,6 +135,15 @@ void MiracleAudioProcessor::setEditPanelOpen (bool open)
 void MiracleAudioProcessor::loadFolder (int half, const juce::File& folder, const juce::String& soundPath)
 {
     auto list = SoundList::scan (folder);
+    if (list->imageError.isNotEmpty())
+    {
+        juce::Logger::writeToLog ("MIRACLE DSP: " + list->imageError);
+        if (juce::MessageManager::getInstanceWithoutCreating() != nullptr
+            && juce::MessageManager::getInstanceWithoutCreating()->isThisTheMessageThread()
+            && getActiveEditor() != nullptr)
+            juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Mirage image import", list->imageError);
+        return;
+    }
     {
         const juce::SpinLock::ScopedLockType lock (bankLock);
         lists[half] = list;
@@ -146,7 +155,7 @@ void MiracleAudioProcessor::loadFolder (int half, const juce::File& folder, cons
 void MiracleAudioProcessor::loadFolderOrFile (int half, const juce::File& folderOrFile)
 {
     // A single file brings its whole folder along, so browsing keeps working
-    if (folderOrFile.isDirectory())
+    if (folderOrFile.isDirectory() || SoundList::isImage (folderOrFile))
         loadFolder (half, folderOrFile);
     else
         loadFolder (half, folderOrFile.getParentDirectory(), folderOrFile.getFileName());

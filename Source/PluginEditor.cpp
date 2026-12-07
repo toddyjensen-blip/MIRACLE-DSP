@@ -190,8 +190,8 @@ void addGrain (juce::Image& image, juce::Rectangle<int> area, float amount, int 
         }
 }
 
-const char* const audioPatterns = "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3";
-const char* const audioExtensions = "wav;aif;aiff;flac;ogg;mp3";
+const char* const audioPatterns = "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3;*.hfe;*.img;*.edm";
+const char* const audioExtensions = "wav;aif;aiff;flac;ogg;mp3;hfe;img;edm";
 
 // Artwork rendered in Blender; an invalid image means "draw it by hand"
 juce::Image artwork (const char* name)
@@ -1485,7 +1485,7 @@ void MiracleAudioProcessorEditor::chooseFolder (int half)
         start = juce::File::getSpecialLocation (juce::File::userMusicDirectory);
 
     fileChooser = std::make_unique<juce::FileChooser> (
-        juce::String ("Sample folder or audio file for ") + (half == 0 ? "LOWER" : "UPPER") + " half", start, audioPatterns);
+        juce::String ("Sample folder, audio or Mirage disk image for ") + (half == 0 ? "LOWER" : "UPPER") + " half", start, audioPatterns);
 
     fileChooser->launchAsync (juce::FileBrowserComponent::openMode
                                   | juce::FileBrowserComponent::canSelectDirectories

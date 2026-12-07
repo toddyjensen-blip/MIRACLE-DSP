@@ -42,6 +42,9 @@ struct SoundList
 {
     juce::File folder;
     juce::Array<juce::File> files;
+    std::vector<Wavesample> imageSamples;
+    juce::String imageError;
+    static bool isImage (const juce::File& file);
 
     static constexpr int maxFiles = 5000;
 

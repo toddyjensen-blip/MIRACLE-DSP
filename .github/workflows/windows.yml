@@ -2,7 +2,7 @@ name: Windows build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, mirage-image-import]
     tags: ['v*']
     paths:
       - 'Source/**'
@@ -24,6 +24,13 @@ jobs:
       - name: Configure
         shell: pwsh
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DJUCE_PATH=${{ github.workspace }}/JUCE" -DMIRACLE_COPY_PLUGIN=OFF
+      - name: Test Mirage image parser
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --target MirageDiskTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & ./build/Release/MirageDiskTest.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build VST3 and Standalone
         shell: pwsh
         run: cmake --build build --config Release --target MiracleDSP_VST3 MiracleDSP_Standalone --parallel 2
@@ -33,7 +40,7 @@ jobs:
           New-Item -ItemType Directory -Path dist | Out-Null
           Copy-Item 'build/MiracleDSP_artefacts/Release/VST3/MIRACLE DSP.vst3' dist -Recurse
           Copy-Item 'build/MiracleDSP_artefacts/Release/Standalone/MIRACLE DSP.exe' dist
-          Copy-Item -Path LICENSE,LICENSES,THIRD_PARTY_NOTICES.md,README-Windows.md -Destination dist -Recurse
+          Copy-Item -Path LICENSE,LICENSES,THIRD_PARTY_NOTICES.md,README-Windows.md,README-Mirage-Import.md -Destination dist -Recurse
           foreach ($file in @('dist/MIRACLE DSP.vst3/Contents/x86_64-win/MIRACLE DSP.vst3','dist/MIRACLE DSP.exe')) {
             $bytes = [IO.File]::ReadAllBytes((Resolve-Path $file).Path)
             if ([BitConverter]::ToUInt16($bytes, 0) -ne 0x5a4d) { throw "Not a PE binary: $file" }
@@ -68,7 +75,7 @@ jobs:
         run: |
           $stage = Join-Path $env:RUNNER_TEMP 'miracle-source'
           New-Item -ItemType Directory -Path $stage | Out-Null
-          Copy-Item -Path Source,Assets,LICENSE,LICENSES,CMakeLists.txt,README.md,README.en.md,README-Windows.md,THIRD_PARTY_NOTICES.md,.github -Destination $stage -Recurse
+          Copy-Item -Path Source,Tests,Assets,LICENSE,LICENSES,CMakeLists.txt,README.md,README.en.md,README-Windows.md,README-Mirage-Import.md,THIRD_PARTY_NOTICES.md,.github -Destination $stage -Recurse
           git -C JUCE archive --format=zip --prefix=JUCE/ --output="$env:RUNNER_TEMP/juce-source.zip" HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Expand-Archive "$env:RUNNER_TEMP/juce-source.zip" -DestinationPath $stage

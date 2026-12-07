@@ -17,15 +17,48 @@
 */
 
 #include "SampleBank.h"
+#include "MirageDisk.h"
 
 #include <algorithm>
 #include <cmath>
 
+bool SoundList::isImage (const juce::File& file)
+{
+    return file.hasFileExtension ("hfe;img;edm");
+}
 std::shared_ptr<const SoundList> SoundList::scan (const juce::File& folder)
 {
     auto list = std::make_shared<SoundList>();
     list->folder = folder;
 
+    if (folder.existsAsFile() && isImage (folder))
+    {
+        juce::MemoryBlock block;
+        if (folder.getSize() > 8 * 1024 * 1024 || !folder.loadFileAsData (block))
+        {
+            list->imageError = "Cannot read disk image";
+            return list;
+        }
+        const auto* p = static_cast<const std::uint8_t*> (block.getData());
+        std::string error;
+        if (block.getSize() == 0) { list->imageError = "Empty image"; return list; }
+        auto samples = mirage_disk::read (mirage_disk::Bytes (p,p+block.getSize()),error);
+        list->imageError = juce::String (error);
+        for (const auto& s : samples)
+        {
+            Wavesample ws;
+            ws.name = juce::String (s.name);
+            ws.fileRate = 30000.0; // provisional reference rate, not recovered original tuning
+            ws.rootNote = 60;
+            ws.fileLoopStart = s.loopStart;
+            ws.fileLoopEnd = s.loopEnd;
+            for (auto v : s.pcm) ws.data.push_back ((int(v)-128)/128.0f);
+            ws.reversed.assign (ws.data.rbegin(),ws.data.rend());
+            list->imageSamples.push_back (std::move(ws));
+            list->files.add (folder);
+        }
+        return list;
+    }
     if (! folder.isDirectory())
         return list;
 
@@ -51,11 +84,14 @@ std::shared_ptr<const SoundList> SoundList::scan (const juce::File& folder)
 
 juce::String SoundList::relativePath (int i) const
 {
+    if (!imageSamples.empty())
+        return juce::isPositiveAndBelow (i, (int)imageSamples.size()) ? imageSamples[(size_t)i].name : juce::String();
     return juce::isPositiveAndBelow (i, files.size()) ? files[i].getRelativePathFrom (folder) : juce::String();
 }
 
 juce::String SoundList::displayName (int i) const
 {
+    if (!imageSamples.empty()) return relativePath (i);
     const auto rel = relativePath (i);
     return rel.upToLastOccurrenceOf (".", false, false).replaceCharacter ('\\', '/');
 }
@@ -81,6 +117,12 @@ SampleBank::Ptr SampleBank::load (std::shared_ptr<const SoundList> list, int ind
     const int n = list->files.size();
     bank->index = juce::jlimit (0, n - 1, index);
 
+    if (!list->imageSamples.empty())
+    {
+        bank->samples.push_back (list->imageSamples[(size_t)bank->index]);
+        if (n>1) bank->samples.push_back (list->imageSamples[(size_t)((bank->index+1)%n)]);
+        return bank;
+    }
     Wavesample main;
     if (loadFile (list->files[bank->index], formats, main))
     {

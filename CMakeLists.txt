@@ -8,9 +8,13 @@ project(MiracleDSP VERSION 1.4.0)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
+
 # JUCE checkout location (override with -DJUCE_PATH=...)
 set(JUCE_PATH "$ENV{HOME}/Developer/JUCE" CACHE PATH "Path to the JUCE framework")
-add_subdirectory(${JUCE_PATH} ${CMAKE_BINARY_DIR}/JUCE)
+add_subdirectory("${JUCE_PATH}" "${CMAKE_BINARY_DIR}/JUCE")
 
 # AU exists only on macOS; Windows builds VST3 + Standalone
 if(APPLE)
@@ -19,7 +23,12 @@ else()
     set(MIRACLE_FORMATS VST3 Standalone)
 endif()
 # CI turns this off (copying to system plugin folders needs admin on Windows)
-option(MIRACLE_COPY_PLUGIN "Copy plugin to system folder after build" ON)
+if(WIN32)
+    set(MIRACLE_COPY_DEFAULT OFF)
+else()
+    set(MIRACLE_COPY_DEFAULT ON)
+endif()
+option(MIRACLE_COPY_PLUGIN "Copy plugin to system folder after build" ${MIRACLE_COPY_DEFAULT})
 
 juce_add_plugin(MiracleDSP
     COMPANY_NAME "ESS76"

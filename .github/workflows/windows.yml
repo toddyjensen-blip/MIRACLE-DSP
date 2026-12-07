@@ -1,29 +1,88 @@
 name: Windows build
-
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags: ['v*']
-
+    paths:
+      - 'Source/**'
+      - 'Assets/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/windows.yml'
+      - 'README-Windows.md'
+permissions:
+  contents: read
 jobs:
   windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
       - name: Get JUCE 8.0.10
-        run: git clone --depth 1 --branch 8.0.10 https://github.com/juce-framework/JUCE.git "${{ runner.temp }}/JUCE"
-
+        shell: pwsh
+        run: git clone --depth 1 --branch 8.0.10 https://github.com/juce-framework/JUCE.git JUCE
       - name: Configure
-        run: cmake -B build " -A x64 -DJUCE_PATH="${{ runner.temp }}/JUCE" -DMIRACLE_COPY_PLUGIN=OFF
-
-      - name: Build VST3 + Standalone
-        run: cmake --build build --config Release --target MiracleDSP_VST3 MiracleDSP_Standalone
-
-      - uses: actions/upload-artifact@v4
+        shell: pwsh
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DJUCE_PATH=${{ github.workspace }}/JUCE" -DMIRACLE_COPY_PLUGIN=OFF
+      - name: Build VST3 and Standalone
+        shell: pwsh
+        run: cmake --build build --config Release --target MiracleDSP_VST3 MiracleDSP_Standalone --parallel 2
+      - name: Stage and verify x64 binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item 'build/MiracleDSP_artefacts/Release/VST3/MIRACLE DSP.vst3' dist -Recurse
+          Copy-Item 'build/MiracleDSP_artefacts/Release/Standalone/MIRACLE DSP.exe' dist
+          Copy-Item -Path LICENSE,LICENSES,THIRD_PARTY_NOTICES.md,README-Windows.md -Destination dist -Recurse
+          foreach ($file in @('dist/MIRACLE DSP.vst3/Contents/x86_64-win/MIRACLE DSP.vst3','dist/MIRACLE DSP.exe')) {
+            $bytes = [IO.File]::ReadAllBytes((Resolve-Path $file).Path)
+            if ([BitConverter]::ToUInt16($bytes, 0) -ne 0x5a4d) { throw "Not a PE binary: $file" }
+            $offset = [BitConverter]::ToInt32($bytes,60)
+            if ([BitConverter]::ToUInt32($bytes,$offset) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes,$offset+4) -ne 0x8664) { throw "Not an x64 PE binary: $file" }
+            Get-FileHash $file -Algorithm SHA256
+          }
+      - name: Validate VST3 (pluginval level 5)
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'pluginval.zip'
+          $folder = Join-Path $env:RUNNER_TEMP 'pluginval'
+          Invoke-WebRequest 'https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip' -OutFile $archive
+          Expand-Archive $archive -DestinationPath $folder
+          $validator = Get-ChildItem $folder -Recurse -Filter pluginval.exe | Select-Object -First 1
+          if (-not $validator) { throw 'pluginval.exe not found' }
+          $plugin = (Resolve-Path 'dist/MIRACLE DSP.vst3').Path
+          $log = Join-Path $env:RUNNER_TEMP 'pluginval.log'
+          $process = Start-Process -FilePath $validator.FullName -ArgumentList @('--strictness-level','5',('"' + $plugin + '"')) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.stderr"
+          Get-Content $log
+          Get-Content "$log.stderr"
+          if ($process.ExitCode -ne 0) { throw "pluginval failed: $($process.ExitCode)" }
+      - name: Upload validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: MIRACLE-DSP-Windows-x64
-          path: |
-            build/MiracleDSP_artefacts/Release/VST3/MIRACLE DSP.vst3
-            build/MiracleDSP_artefacts/Release/Standalone/MIRACLE DSP.exe
+          name: MIRACLE-DSP-validation-logs
+          path: ${{ runner.temp }}/pluginval.log*
+          if-no-files-found: ignore
+      - name: Package corresponding source
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'miracle-source'
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item -Path Source,Assets,LICENSE,LICENSES,CMakeLists.txt,README.md,README.en.md,README-Windows.md,THIRD_PARTY_NOTICES.md,.github -Destination $stage -Recurse
+          git -C JUCE archive --format=zip --prefix=JUCE/ --output="$env:RUNNER_TEMP/juce-source.zip" HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive "$env:RUNNER_TEMP/juce-source.zip" -DestinationPath $stage
+          tar.exe -a -cf "$env:RUNNER_TEMP/MIRACLE-DSP-corresponding-source.zip" -C $stage .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload corresponding source
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRACLE-DSP-corresponding-source
+          path: ${{ runner.temp }}/MIRACLE-DSP-corresponding-source.zip
+          if-no-files-found: error
+      - name: Upload validated Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIRACLE-DSP-1.4.0-Windows-x64
+          path: dist/
           if-no-files-found: error

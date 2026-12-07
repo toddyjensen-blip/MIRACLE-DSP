@@ -1,5 +1,32 @@
 # MIRACLE DSP – Digital Sample Player, just like 1985
 
+> **Unofficial fork – not an official ESS76 release.**
+>
+> Original project: [MIRACLE DSP by Stefan Schäfer (ESS76), version 1.4.0](https://github.com/swinnsbruck-afk/MIRACLE-DSP/releases/tag/v1.4.0).
+> Fork modifications by Thorsten (toddyjensen-blip) with AI assistance, dated **7 December 2026**. Original authorship and licence notices are retained. The modifications are also made available under [AGPL-3.0-or-later](LICENSE).
+
+## Fork changes (2026-12-07)
+
+- Windows x64 VST3 and standalone build, CMake/MSVC configuration, GitHub Actions and pluginval checks.
+- Experimental read-only HFE v1 and IMG/EDM import: individual 8-bit samples, provisional reference pitch and loop interpretation; no full Mirage programs or multisamples.
+- Experimental resource-cleanup changes. The reported Cantabile shutdown hang persists in practical testing.
+- Original filter algorithm and interface design have not been replaced.
+- No original Mirage sound libraries or ROMs are distributed with this extension.
+
+## Fork downloads
+
+Use the same [GitHub Actions run](https://github.com/toddyjensen-blip/MIRACLE-DSP/actions/runs/47874559021) for the Windows binary and its corresponding source (including build scripts and JUCE source):
+
+- [Windows x64 – VST3 and standalone](https://github.com/toddyjensen-blip/MIRACLE-DSP/actions/runs/47874559021/artifacts/16084268040)
+- [Corresponding source](https://github.com/toddyjensen-blip/MIRACLE-DSP/actions/runs/47874559021/artifacts/16085985199)
+- [Exact build source revision](https://github.com/toddyjensen-blip/MIRACLE-DSP/tree/38e75730ac90c86e11066a44d05a4de5b8816ef1)
+
+Actions artifacts may expire. See [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [Windows notes](README-Windows.md), [import notes](README-Mirage-Import.md).
+
+The original release and optional donations to Stefan Schäfer are linked below. This fork is not affiliated with or endorsed by ESS76.
+
+---
+
 ![MIRACLE DSP – Digital Sample Player, just like 1985](Release/MIRACLE%20DSP%201.4.0/Mockups/01_hero_1920x1080.png)
 
 Made by ESS76. 8-bit sample player modelled on the Ensoniq Mirage.

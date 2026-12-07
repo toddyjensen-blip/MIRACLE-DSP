@@ -5,3 +5,6 @@ Format references:
 https://hxc2001.com/floppy_drive_emulator/HFE-file-format.html
 https://github.com/marcel-licence/esp32_midi_sampler/discussions/90
 https://fdutils.linux.lu/mailman3/hyperkitty/list/fdutils%40fdutils.linux.lu/thread/RWL3D4DSIWRWMND5JH7DH6I3FKTM4M6Q/
+
+## Experimental Windows shutdown fix
+2026-12-07: explicit editor file chooser cancellation, safe callback lifetime, JUCE non-native file chooser on Windows, release of engine voices and bank references when processing stops, and synchronized retired-bank cleanup. No change to the disk parser or active DSP. Intended to address a reported Cantabile exit hang; root cause and actual Cantabile compatibility are not yet confirmed.

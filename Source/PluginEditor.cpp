@@ -1078,6 +1078,8 @@ MiracleAudioProcessorEditor::MiracleAudioProcessorEditor (MiracleAudioProcessor&
 MiracleAudioProcessorEditor::~MiracleAudioProcessorEditor()
 {
     stopTimer();
+    // Cancel any open chooser while the editor and its components still exist.
+    fileChooser.reset();
     soundList.setModel (nullptr);
     setLookAndFeel (nullptr);
 }
@@ -1481,20 +1483,25 @@ void MiracleAudioProcessorEditor::chooseFolder (int half)
         selectHalf (half);
 
     auto start = audioProcessor.getFolder (half);
+    if (start.existsAsFile())
+        start = start.getParentDirectory();
     if (! start.isDirectory())
         start = juce::File::getSpecialLocation (juce::File::userMusicDirectory);
 
+    // Avoid the Windows native dialog worker and its lifetime at VST3 unload.
+    fileChooser.reset();
     fileChooser = std::make_unique<juce::FileChooser> (
-        juce::String ("Sample folder, audio or Mirage disk image for ") + (half == 0 ? "LOWER" : "UPPER") + " half", start, audioPatterns);
+        juce::String ("Sample folder, audio or Mirage disk image for ") + (half == 0 ? "LOWER" : "UPPER") + " half",
+        start, audioPatterns, ! JUCE_WINDOWS, false, this);
 
     fileChooser->launchAsync (juce::FileBrowserComponent::openMode
                                   | juce::FileBrowserComponent::canSelectDirectories
                                   | juce::FileBrowserComponent::canSelectFiles,
-                              [this, half] (const juce::FileChooser& fc)
+                              [safe = juce::Component::SafePointer<MiracleAudioProcessorEditor> (this), half] (const juce::FileChooser& fc)
                               {
                                   const auto result = fc.getResult();
-                                  if (result.exists())
-                                      audioProcessor.loadFolderOrFile (half, result);
+                                  if (safe != nullptr && result.exists())
+                                      safe->audioProcessor.loadFolderOrFile (half, result);
                               });
 }
 

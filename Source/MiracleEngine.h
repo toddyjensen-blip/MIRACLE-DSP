@@ -142,6 +142,7 @@ public:
     void setParams (const ParamRefs* refs) { p = refs; }
     void setBanks (SampleBank::Ptr lower, SampleBank::Ptr upper);
     void allNotesOff();
+    void releaseResources();
     void process (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi);
 
     // Wheel positions for the editor, -1..1 and 0..1

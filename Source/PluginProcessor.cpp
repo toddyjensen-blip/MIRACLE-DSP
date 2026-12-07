@@ -72,6 +72,14 @@ MiracleAudioProcessor::MiracleAudioProcessor()
 MiracleAudioProcessor::~MiracleAudioProcessor()
 {
     stopTimer();
+    engine.releaseResources();
+}
+
+void MiracleAudioProcessor::releaseResources()
+{
+    // Host contract: processing has stopped. Restore the selected banks on resume.
+    engine.releaseResources();
+    engineBankVersion = -1;
 }
 
 bool MiracleAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -249,10 +257,18 @@ void MiracleAudioProcessor::rememberFolders()
 
 void MiracleAudioProcessor::timerCallback()
 {
-    // Free banks the audio thread no longer references
-    for (int i = retiredBanks.size(); --i >= 0;)
-        if (retiredBanks.getObjectPointerUnchecked (i)->getReferenceCount() == 1)
-            retiredBanks.remove (i);
+    // Synchronise with state restoration and bank selection, but free the
+    // potentially large image buffers after releasing the audio-side lock.
+    std::vector<SampleBank::Ptr> toFree;
+    {
+        const juce::SpinLock::ScopedLockType lock (bankLock);
+        for (int i = retiredBanks.size(); --i >= 0;)
+            if (retiredBanks.getObjectPointerUnchecked (i)->getReferenceCount() == 1)
+            {
+                toFree.emplace_back (retiredBanks.getObjectPointerUnchecked (i));
+                retiredBanks.remove (i);
+            }
+    }
 }
 
 //==============================================================================

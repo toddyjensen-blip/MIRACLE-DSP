@@ -231,6 +231,29 @@ void MiracleEngine::setBanks (SampleBank::Ptr lower, SampleBank::Ptr upper)
     banks[1] = std::move (upper);
 }
 
+// Called only after the host stops processing.
+void MiracleEngine::releaseResources()
+{
+    for (auto& v : voices)
+    {
+        v.active = false;
+        v.keyDown = false;
+        v.sustained = false;
+        v.osc[0] = {};
+        v.osc[1] = {};
+        v.ampEnv.reset();
+        v.filterEnv.reset();
+        v.filter.reset();
+        v.bank = nullptr;
+    }
+    banks[0] = nullptr;
+    banks[1] = nullptr;
+    stackSize = {};
+    sustainPedal = false;
+    for (auto& ph : playhead)
+        ph.store (-1.0f, std::memory_order_relaxed);
+}
+
 void MiracleEngine::allNotesOff()
 {
     for (auto& v : voices)

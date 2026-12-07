@@ -1,5 +1,31 @@
 # MIRACLE DSP – Digital Sample Player, just like 1985
 
+> **Inoffizieller Fork – keine offizielle ESS76-Veröffentlichung.**
+>
+> Originalprojekt: [MIRACLE DSP von Stefan Schäfer (ESS76), Version 1.4.0](https://github.com/swinnsbruck-afk/MIRACLE-DSP/releases/tag/v1.4.0).
+> Änderungen in diesem Fork durch Thorsten (toddyjensen-blip) mit KI-Unterstützung, Stand **7. Dezember 2026**. Die ursprüngliche Urheberschaft und sämtliche Lizenzhinweise bleiben erhalten. Auch die Änderungen werden unter [AGPL-3.0-or-later](LICENSE) bereitgestellt.
+
+## Änderungen dieses Forks (2026-12-07)
+
+- Windows-x64-Build (VST3 und Standalone), CMake/MSVC-Anpassungen, GitHub Actions und Pluginval-Prüfung.
+- Die experimentelle HFE-Erweiterung liegt getrennt im [Entwicklungszweig mirage-image-import](https://github.com/toddyjensen-blip/MIRACLE-DSP/tree/mirage-image-import).
+- Filteralgorithmus und ursprüngliches Oberflächendesign wurden nicht ersetzt.
+- Keine originalen Mirage-Soundbibliotheken oder ROMs werden mit dieser Erweiterung verteilt.
+
+## Downloads dieses Forks
+
+Für den Windows-Build und den dazugehörigen Quellcode (einschließlich Build-Skripten und JUCE-Quellcode) bitte dieselbe [GitHub-Actions-Ausführung](https://github.com/toddyjensen-blip/MIRACLE-DSP/actions/runs/47868031119) verwenden:
+
+- [Windows x64 – VST3 und Standalone](https://github.com/toddyjensen-blip/MIRACLE-DSP/actions/runs/47868031119/artifacts/16079819580)
+- [Zugehöriger Quellcode – Corresponding Source](https://github.com/toddyjensen-blip/MIRACLE-DSP/actions/runs/47868031119/artifacts/16079734518)
+- [Exakter Quellcode-Stand](https://github.com/toddyjensen-blip/MIRACLE-DSP/tree/858bacda28e2f2ba8d15326b86481c609952522a)
+
+Die Actions-Artefakte können zeitlich befristet sein. Die Original-Lizenz, Drittanbieterhinweise und Dokumentation sind im Repository vorhanden: [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [Windows-Hinweise](README-Windows.md).
+
+Die Originalversion und freiwillige Spenden an Stefan Schäfer sind unten verlinkt. Dieser Fork ist nicht mit ESS76 verbunden oder von ESS76 freigegeben.
+
+---
+
 ![MIRACLE DSP – Digital Sample Player, just like 1985](Release/MIRACLE%20DSP%201.4.0/Mockups/01_hero_1920x1080.png)
 
 Hersteller: ESS76. 8-Bit-Sample-Player nach dem Vorbild des Ensoniq Mirage.

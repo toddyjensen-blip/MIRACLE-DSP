@@ -36,7 +36,7 @@ Download: https://github.com/swinnsbruck-afk/MIRACLE-DSP/releases
 
 Projektseite: https://www.76ideen.com/miracle-dsp.html#top
 
-☕ **Gefällt dir MIRACLE DSP?** Dann freue ich mich über einen Kaffee: [☕ Einen Kaffee für 2,90 € spendieren](https://paypal.me/ess76/2.90EUR). Freiwillig, das Plugin bleibt kostenlos.
+☕ **Gefällt dir MIRACLE DSP?** Dann freut sich der ursprüngliche Entwickler Stefan Schäfer (ESS76) über einen Kaffee: [☕ Stefan einen Kaffee für 2,90 € spendieren](https://paypal.me/ess76/2.90EUR). Freiwillig, das Plugin bleibt kostenlos. Die Spende geht an den ursprünglichen Entwickler, nicht an den Betreiber dieses Forks.
 
 ## Screenshots
 
